@@ -30,6 +30,7 @@
   .school { font-size:clamp(14px,2vw,22px); font-weight:700; color:#3c6ea5; margin-top:6px; letter-spacing:.15em;}
   main { z-index:1; display:flex; flex-direction:column; align-items:center; gap:clamp(10px,2vh,22px); padding:8px 10px 24px; width:100%; }
   .wheel-wrap { position:relative; width:min(86vw, 72vh, 720px); aspect-ratio:1/1; }
+  @media (min-width: 1100px) { .wheel-wrap { width:min(90vw, 74vh, 1000px); aspect-ratio:1/1; } }
   #wheel { width:100%; height:100%; display:block; filter: drop-shadow(0 12px 18px rgba(0,0,0,.22)); }
   .pointer {
     position:absolute; top:-4%; left:50%; transform:translateX(-50%);
@@ -156,21 +157,21 @@
   document.addEventListener('touchmove', function(e){ if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
 
   var DEFAULT_ITEMS = [
-    {icon:'⏰', text:'上課準時'},
-    {icon:'✋', text:'舉手發問'},
-    {icon:'👂', text:'安靜聆聽老師'},
-    {icon:'🤝', text:'尊重同學'},
-    {icon:'🪑', text:'保持座位整潔'},
-    {icon:'🎒', text:'帶齊用品'},
-    {icon:'🤫', text:'輕聲說話'},
-    {icon:'🚶', text:'排隊守秩序'},
-    {icon:'💚', text:'愛惜公物'},
-    {icon:'👀', text:'專心上課'},
-    {icon:'📝', text:'按時交功課'},
-    {icon:'😊', text:'有禮貌打招呼'}
+    {icon:'🪑', text:'坐姿端正'},
+    {icon:'👀', text:'專心做功課'},
+    {icon:'🤫', text:'安靜做作業'},
+    {icon:'✋', text:'有問題先舉手'},
+    {icon:'📍', text:'留在座位上'},
+    {icon:'🙅', text:'獨立完成不抄襲'},
+    {icon:'✏️', text:'字體端正整齊'},
+    {icon:'🔍', text:'做完檢查答案'},
+    {icon:'✨', text:'保持桌面整潔'},
+    {icon:'💬', text:'輕聲討論'},
+    {icon:'👂', text:'聽從老師指示'}
   ];
+
   var COLORS = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#c77dff','#ff9f1c','#2ec4b6','#ff85c0','#7bdff2','#f7c948','#a0e66b','#ff8e72','#9b8cff','#5ed2a4','#ffb3d9','#ffc875'];
-  var KEY = 'classroom-rules-wheel-items-v1';
+  var KEY = 'classroom-rules-wheel-items-v2'; // v2: lesson / classwork rules only
   var MAX_ITEMS = 16;
 
   var items = loadItems();
@@ -221,17 +222,17 @@
     // labels: horizontal straight lines (always upright) in outer band; icon in inner band
     var emojiFont = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
     var cjkFont = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
-    var R_ICON = 160, R_TXT = 312;
-    var ICON_PX = n <= 10 ? 70 : 60;
+    var R_ICON = 348, R_TXT = 218;
+    var ICON_PX = n <= 10 ? 72 : 64;
     var RIM_LIMIT = R_W - 14;
-    var ICON_OUTER = R_ICON + ICON_PX * 0.55;
+    var ICON_INNER = R_ICON - ICON_PX * 0.55;
     // is an axis-aligned box (centre bx,by size w x h) fully inside segment j and the wheel disc?
-    function boxFits(bx, by, w, h, a0, a1, minR){
+    function boxFits(bx, by, w, h, a0, a1, minR, maxR){
       var pts = [[bx-w/2,by-h/2],[bx+w/2,by-h/2],[bx-w/2,by+h/2],[bx+w/2,by+h/2],[bx,by-h/2],[bx,by+h/2],[bx-w/2,by],[bx+w/2,by]];
       for (var q=0;q<pts.length;q++){
         var x = pts[q][0], y = pts[q][1];
         var r = Math.hypot(x, y);
-        if (r > RIM_LIMIT) return false;
+        if (r > Math.min(RIM_LIMIT, maxR)) return false;
         if (r < minR) return false;
         var ang = Math.atan2(y, x);
         // normalise angle into [a0, a0+2pi)
@@ -253,22 +254,28 @@
       ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3;
       ctx.font = ICON_PX + 'px ' + emojiFont;
       ctx.fillText(it.icon || '', dx*R_ICON, dy*R_ICON);
-      var lines;
-      if (chars.length <= 4) lines = [chars.join('')];
-      else { var h = Math.ceil(chars.length/2); lines = [chars.slice(0,h).join(''), chars.slice(h).join('')]; }
-      // shrink font until the text block fits inside the segment
-      var fs = n <= 8 ? 74 : 64;
-      var w = 0, bh = 0, lineH = 0;
-      for (var tries=0; tries<30; tries++){
-        ctx.font = '900 ' + Math.round(fs) + 'px ' + cjkFont;
-        w = 0;
-        for (var L=0; L<lines.length; L++) w = Math.max(w, ctx.measureText(lines[L]).width);
-        lineH = fs * 1.1;
-        bh = lineH * lines.length;
-        if (boxFits(dx*R_TXT, dy*R_TXT, w*1.04, bh*0.98, a0, a1, ICON_OUTER)) break;
-        fs *= 0.94;
-        if (fs < 22) break;
+      // candidate layouts: one line, or split into two lines (prefer balanced 3+3 / 4+3)
+      var cands = [[chars.join('')]];
+      if (chars.length >= 4) {
+        var cuts = chars.length === 4 ? [2] : (chars.length === 5 ? [3,2] : (chars.length === 6 ? [4,2] : (chars.length === 7 ? [4,3] : [Math.ceil(chars.length/2)])));
+        cuts.forEach(function(k){ cands.push([chars.slice(0,k).join(''), chars.slice(k).join('')]); });
       }
+      function fitSize(lines){
+        var fs = n <= 8 ? 74 : 64, w=0, bh=0, lineH=0;
+        for (var tries=0; tries<30; tries++){
+          ctx.font = '900 ' + Math.round(fs) + 'px ' + cjkFont;
+          w = 0;
+          for (var L=0; L<lines.length; L++) w = Math.max(w, ctx.measureText(lines[L]).width);
+          lineH = fs * 1.1; bh = lineH * lines.length;
+          if (boxFits(dx*R_TXT, dy*R_TXT, w*1.04, bh*0.98, a0, a1, 104, ICON_INNER)) break;
+          fs *= 0.94;
+          if (fs < 22) break;
+        }
+        return {fs:fs, lineH:lineH};
+      }
+      var best = null, lines = null;
+      cands.forEach(function(c){ var r = fitSize(c); if (!best || r.fs > best.fs * 1.02) { best = r; lines = c; } });
+      var fs = best.fs, lineH = best.lineH;
       ctx.font = '900 ' + Math.round(fs) + 'px ' + cjkFont;
       var cx = dx*R_TXT, cy = dy*R_TXT;
       for (var li=0; li<lines.length; li++){
