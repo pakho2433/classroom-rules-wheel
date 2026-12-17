@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#27b6dc">
+<title>Quiet Pals · Classroom noise monitor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ctext y='33' font-size='34'%3E%F0%9F%90%BE%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="type/nunito.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="art/tank.webp" as="image">
+<link rel="preload" href="art/tank-pals.webp" as="image">
+<link rel="stylesheet" href="style.css">
+<script defer src="monitor.js"></script>
+<script defer src="movement.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body data-scene="tank">
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="paw" viewBox="0 0 48 48"><g fill="currentColor" stroke="none">
+<ellipse cx="7" cy="20" rx="5.4" ry="7.4" transform="rotate(-27 7 20)"/><ellipse cx="17" cy="10.5" rx="5.6" ry="7.7" transform="rotate(-12 17 10.5)"/><ellipse cx="31" cy="10.5" rx="5.6" ry="7.7" transform="rotate(12 31 10.5)"/><ellipse cx="41" cy="20" rx="5.4" ry="7.4" transform="rotate(27 41 20)"/>
+<path d="M9.5 32.5C14.4 26.6 16.9 20.2 24 20.2s9.6 6.4 14.5 12.3C45 40.5 38.1 47 30.8 44.3Q24 42 17.2 44.3C9.9 47 3 40.5 9.5 32.5Z"/></g></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="m9.3 4 .5-1.5h4.4l.5 1.5 1.9 1.1 1.7-.4 2.2 3.7-1.3 1.3v2.6l1.3 1.3-2.2 3.8-1.8-.5-1.8 1.2-.5 1.8H9.8l-.5-1.8-1.9-1.2-1.7.5-2.2-3.8 1.3-1.3V9.7L3.5 8.4l2.2-3.7 1.7.4z" transform="translate(0 1)"/><circle cx="12" cy="12" r="3.2"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V5q0-1 1-1h4m6 0h4q1 0 1 1v4m0 6v4q0 1-1 1h-4m-6 0H5q-1 0-1-1v-4"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5m-5 11v-5h5M9 20v-5H4"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><rect x="8.7" y="2" width="6.6" height="12" rx="3.3"/><path d="M5 10.5a7 7 0 0 0 14 0M12 18v4m-3.5 0h7"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4.5"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-13v8m4.5-6v4" stroke-width="2.6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="time" viewBox="0 0 52 52"><circle cx="26" cy="26" r="21" stroke="#c7e8fc" stroke-width="5"/><circle id="elapsed" cx="26" cy="26" r="21" stroke="#208be6" stroke-width="5" pathLength="60" stroke-dasharray="60" stroke-dashoffset="60" transform="rotate(-90 26 26)"/><path d="M26 14v13l8 4" stroke="#2183db" stroke-width="4.2"/></symbol>
+</defs></svg>
+<main id="app">
+  <div class="backdrop" aria-hidden="true"><div class="bg tank"></div><div class="bg woods"></div><div class="bg grass"></div></div>
+  <div id="air" aria-hidden="true"></div>
+  <header>
+    <h1><svg aria-hidden="true"><use href="#paw"/></svg><span>Quiet <b>Pals</b></span></h1>
+    <nav aria-label="Habitat" data-a="habitats">
+      <button data-h="tank" aria-pressed="true"><span class="fish-art" aria-hidden="true"></span><span data-t="tank">Fish Tank</span></button>
+      <button data-h="woods" aria-pressed="false">
+        <svg class="art" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="41" rx="21" ry="4" fill="#8fd449"/><path d="M12 29v11m17-12v13" stroke="#994e20" stroke-width="5" stroke-linecap="round"/><path d="M12 8 2 24h4L0 35q13 4 25 0l-7-11h5Z" fill="#228660"/><path d="M12 7 1 24q11 4 22 0Z" fill="#66c349"/><path d="M30 2 18 20h5L14 33q16 6 32 0l-9-13h5Z" fill="#15925a"/><path d="M30 5 16 26q14 6 28 0Z" fill="#5aba31"/><path d="M30 1 19 17q11 5 22 0Z" fill="#8bdb3b"/></svg>
+        <span data-t="woods">Forest</span>
+      </button>
+      <button data-h="grass" aria-pressed="false">
+        <svg class="art" viewBox="0 0 48 48" aria-hidden="true"><circle cx="31" cy="15" r="11" fill="#ffb51b"/><circle cx="30" cy="13.5" r="9.5" fill="#ffda33"/><path d="M1 31q9-21 30-3l14 8q-18 14-44-1Z" fill="#96d349"/><path d="M4 37q29-21 42-8l2 6q-22 14-44 2" fill="#38ac5c"/><path d="M0 34q21-10 43 4Q22 50 0 36Z" fill="#e4c232"/><path d="M2 34q21-8 39 4Q19 44 2 34Z" fill="#ffe267"/><path d="M11 34q0-7-3-10m4 8q0-6 5-11" fill="none" stroke="#39844b" stroke-width="2.3" stroke-linecap="round"/></svg>
+        <span data-t="grass">Grassland</span>
+      </button>
+    </nav>
+    <div class="tools">
+      <button class="round" id="settings" aria-label="Settings" data-a="settings"><svg class="icon"><use href="#gear"/></svg></button>
+      <button class="round" id="fullscreen" aria-label="Full screen" data-a="full"><svg class="icon"><use href="#expand"/></svg></button>
+    </div>
+  </header>
+  <section id="animals" aria-label="Animals" data-a="animals"></section>
+  <div class="feedback" id="toast" role="status" aria-live="polite" hidden></div>
+  <div id="empty" hidden data-t="empty">One quiet minute brings a friend back!</div>
+  <div class="bottom">
+    <div class="demo" id="demo" hidden>
+      <span data-t="demoMode">Demo · 10×</span>
+      <button id="quiet" data-t="quiet" aria-pressed="true">Quiet</button>
+      <button id="noisy" data-t="noisy" aria-pressed="false">Noisy</button>
+      <button class="dismiss" id="stopDemo" data-a="exitDemo"><svg class="icon"><use href="#close"/></svg></button>
+    </div>
+    <section class="dock" aria-label="Class activity" data-a="activity">
+      <div class="stat count">
+        <span class="badge"><svg class="icon"><use href="#paw"/></svg></span>
+        <div><strong id="number">3</strong><span id="noun">Animals</span></div>
+      </div>
+      <div class="stat clock">
+        <svg class="icon" viewBox="0 0 52 52"><use href="#time"/></svg>
+        <div><strong id="timeLeft">1:00</strong><span data-t="next">Next animal</span></div>
+      </div>
+      <div class="noise">
+        <div class="level-label"><svg class="icon"><use href="#wave"/></svg><span data-t="level">Noise level</span><span id="status">Off</span></div>
+        <div class="meter" id="meter" role="meter" aria-label="Noise level" data-a="level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bars"></div><div class="limit"></div></div>
+      </div>
+      <button class="primary" id="listen"><svg class="icon"><use href="#mic"/></svg><span>Start listening</span></button>
+    </section>
+  </div>
+</main>
+<dialog id="prefs" aria-labelledby="title">
+  <div class="heading"><h2 id="title" data-t="settings">Settings</h2><button class="dismiss" data-close data-a="close"><svg class="icon"><use href="#close"/></svg></button></div>
+  <p id="rules"></p>
+  <div class="row"><label for="threshold" data-t="limit">Noise limit</label><output for="threshold" id="limitValue"></output></div>
+  <div class="meter compact" aria-hidden="true"><div class="bars"></div><div class="limit"></div></div>
+  <input type="range" min="5" max="95" step="1" id="threshold" aria-describedby="thresholdHint">
+  <div class="rangeEnds" id="thresholdHint"><span data-t="strict">Quieter</span><span data-t="flexible">Louder</span></div>
+  <div class="row"><label for="delay" data-t="grace">Time above limit</label><select id="delay"><option value="1">1 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="10">10 s</option></select></div>
+  <div class="row"><label for="language" data-t="language">Language</label><select id="language"><option value="en">English</option><option value="zh">繁體中文</option></select></div>
+  <div class="privacy"><svg class="icon"><use href="#mic"/></svg><span data-t="privacy"></span></div>
+  <div class="actions"><button id="reset" class="secondary"><svg class="icon"><use href="#reset"/></svg><span data-t="reset">Reset class</span></button><button class="primary" data-close data-t="done">Done</button></div>
+  <button class="textbtn" id="try" data-t="try">Try a demo without a microphone</button>
+</dialog>
+<dialog id="error" aria-labelledby="errTitle">
+  <div class="heading"><h2 id="errTitle" data-t="micTitle">Microphone unavailable</h2><button class="dismiss" data-close data-a="close"><svg class="icon"><use href="#close"/></svg></button></div>
+  <p id="errorText"></p>
+  <div class="actions"><button class="secondary" id="demoError" data-t="demo">Try demo</button><button class="primary" id="retry" data-t="retry">Try again</button></div>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirmTitle">
+  <h2 id="confirmTitle" data-t="confirm"></h2><p data-t="resetInfo"></p>
+  <div class="actions"><button class="secondary" data-close data-t="cancel">Cancel</button><button class="primary" id="agree" data-t="reset">Reset class</button></div>
+</dialog>
+</body></html>
